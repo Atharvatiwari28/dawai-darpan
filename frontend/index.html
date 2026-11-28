@@ -723,7 +723,7 @@ function scrollDown() { requestAnimationFrame(() => scroller.scrollTo({ top: scr
 function addUser(textValue, imgUrl) {
   const div = document.createElement("div");
   div.className = "msg user";
-  if (imgUrl) div.innerHTML = `<span class="scan-wrap scanning"><img class="preview" src="${imgUrl}" alt=""></span><br>`;
+  if (imgUrl) div.innerHTML = `<span class="scan-wrap scanning"><img class="preview" src="${imgUrl}" alt="" onerror="this.replaceWith('📷 Photo')"></span><br>`;
   if (textValue) div.insertAdjacentHTML("beforeend", escapeHtml(textValue));
   feed.appendChild(div); scrollDown();
 }

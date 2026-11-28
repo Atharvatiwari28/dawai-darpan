@@ -43,9 +43,9 @@ def make_llm(provider, model):
         llm = ChatGroq(model=model, temperature=0, reasoning_effort="low",
                        api_key=os.getenv("GROQ_API_KEY"), max_retries=0, timeout=20)
     else:
-        # Gemini flash pehle "sochta" hai: 20 sec kam pad rahe the (504 DEADLINE_EXCEEDED).
-        # Sochne ka level kam nahi kiya (accuracy wahi rahe), bas zyada time diya.
-        timeout = 20 if model.endswith("lite") else 60
+        # Gemini flash pehle "sochta" hai. 60 sec tak rukna user ke liye bahut lamba tha:
+        # 15 sec mein na aaye toh flash-lite pe chale jaao (woh kuch second mein jawab deta hai).
+        timeout = 20 if model.endswith("lite") else 15
         llm = ChatGoogleGenerativeAI(model=model, google_api_key=os.getenv("GEMINI_API_KEY"),
                                      max_retries=0, timeout=timeout)   # Gemini 3.x apni sampling khud tay karta hai
     return llm

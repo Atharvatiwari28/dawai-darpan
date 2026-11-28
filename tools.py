@@ -220,11 +220,22 @@ def _read_photo_once(photo_path):
 
 # Photo confirm karne ka sawaal, user ki chuni hui bhasha mein
 CONFIRM_QUESTION = {
-    "Hinglish": "Maine photo mein '{name}' padha (MRP: {mrp}, goliyan: {pack}). Kya yeh sahi hai? 'haan' bolo, ya sahi naam likho.",
-    "Hindi":    "मैंने फोटो में '{name}' पढ़ा (MRP: {mrp}, गोलियाँ: {pack})। क्या यह सही है? 'हाँ' लिखें, या सही नाम लिखें।",
-    "English":  "I read '{name}' in the photo (MRP: {mrp}, tablets: {pack}). Is that right? Type 'yes', or type the correct name.",
-    "Marathi":  "मी फोटोमध्ये '{name}' वाचले (MRP: {mrp}, गोळ्या: {pack}). हे बरोबर आहे का? 'हो' लिहा, किंवा बरोबर नाव लिहा.",
+    "Hinglish": "Maine photo mein '{name}' padha{details}. Kya yeh sahi hai? 'haan' bolo, ya sahi naam likho.",
+    "Hindi":    "मैंने फोटो में '{name}' पढ़ा{details}। क्या यह सही है? 'हाँ' लिखें, या सही नाम लिखें।",
+    "English":  "I read '{name}' in the photo{details}. Is that right? Type 'yes', or type the correct name.",
+    "Marathi":  "मी फोटोमध्ये '{name}' वाचले{details}. हे बरोबर आहे का? 'हो' लिहा, किंवा बरोबर नाव लिहा.",
 }
+PACK_WORD = {"Hinglish": "goliyan", "Hindi": "गोलियाँ", "English": "tablets", "Marathi": "गोळ्या"}
+
+
+def _photo_details(info, language):
+    """ Sirf jo photo mein sach mein padha gaya woh dikhao: "(MRP: ₹75.5, goliyan: 3)"; kuch na mila toh khaali """
+    parts = []
+    if info.mrp:
+        parts.append(f"MRP: ₹{info.mrp:g}" if isinstance(info.mrp, (int, float)) else f"MRP: {info.mrp}")
+    if info.pack_count:
+        parts.append(f"{PACK_WORD.get(language, 'goliyan')}: {info.pack_count}")
+    return f" ({', '.join(parts)})" if parts else ""
 
 
 def read_attached_photo(state: Annotated[dict, InjectedState]) -> dict:
@@ -251,7 +262,7 @@ def read_attached_photo(state: Annotated[dict, InjectedState]) -> dict:
     language = state.get("language") or "Hinglish"
     template = CONFIRM_QUESTION.get(language, CONFIRM_QUESTION["Hinglish"])
     user_answer = interrupt({
-        "question": template.format(name=shown, mrp=info.mrp, pack=info.pack_count),
+        "question": template.format(name=shown, details=_photo_details(info, language)),
     })
     return {"read": True, "photo_reading": reading, "user_confirmation": user_answer}
 
