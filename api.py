@@ -156,6 +156,27 @@ def resume(thread_id: str = Form(...), answer: str = Form(...)):
             "kendras": _kendras(result)}
 
 
+@app.post("/preview")
+def preview(photo: UploadFile = File(...)):
+    """ iPhone ki HEIC photo browser nahi dikha pata: chhoti JPG bana ke wapas bhejo (sirf dikhane ke liye,
+    kuch save nahi hota) """
+    import io
+    from PIL import Image, ImageOps
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+    data = photo.file.read(15 * 1024 * 1024 + 1)
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(413, "Photo bahut badi hai")
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    except Exception:
+        raise HTTPException(415, "Yeh photo khul nahi paayi")
+    image.thumbnail((2400, 2400))          # badi rakho: yahi photo AI padhega
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=88)
+    return Response(out.getvalue(), media_type="image/jpeg")
+
+
 @app.post("/tts")
 def tts(text: str = Form(...), language: str = Form("Hinglish")):
     """ Jawab → awaaz (MP3/WAV). Kuch na chale toh 204: browser apni awaaz use karega """
