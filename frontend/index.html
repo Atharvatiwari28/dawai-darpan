@@ -945,7 +945,8 @@ $("attachRemove").addEventListener("click", clearPhoto);
 // ---------- Mic (MediaRecorder) ----------
 async function startRecording() {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({       // shor aur goonj kam karo: Whisper behtar sunta hai
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     recorder = new MediaRecorder(stream);
     chunks = [];
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
@@ -955,7 +956,7 @@ async function startRecording() {
       const type = recorder.mimeType || "audio/webm";
       const ext = type.includes("mp4") ? ".m4a" : type.includes("ogg") ? ".ogg" : ".webm";
       const blob = new Blob(chunks, { type });
-      if (blob.size < 2000) return;                         // kuch bola hi nahi
+      if (blob.size < 2000 || Date.now() - recStart < 700) return;   // kuch bola hi nahi (ya galti se daba)
       usedVoice = true;
       callApi("/chat", { thread_id: threadId, language: lang }, { audio: { blob, name: "voice" + ext } });
     };

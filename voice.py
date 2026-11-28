@@ -80,16 +80,38 @@ def record_until_enter():
 
 
 # ---------- 2. Speech → Text ----------
-def transcribe(path, language="Hinglish"):
+# Hinglish mein bhasha khud pehchanne dete hain. Chhoti clip pe Whisper kabhi galat bhasha "sun" leta hai
+# (Hindi ko Urdu/Icelandic samajh ke ajeeb shabd likh deta hai). Inke alawa kuch aaye toh Hindi maan ke dobara suno.
+EXPECTED_LANGUAGES = {"hindi", "english", "marathi", "hi", "en", "mr"}
+NO_SPEECH = 0.6               # itna pakka ho ki koi bola hi nahi, toh khaali lautao (Whisper khaamoshi mein shabd gadhta hai)
+
+
+def _whisper(path, language):
     with open(path, "rb") as audio:
-        result = groq_client.audio.transcriptions.create(
+        return groq_client.audio.transcriptions.create(
             file=audio,
-            model="whisper-large-v3-turbo",      # tez aur multilingual
-            language=WHISPER_LANGUAGE.get(language),
+            model="whisper-large-v3",            # turbo se thoda dheema, lekin Hindi/Marathi zyada sahi sunta hai
+            language=language,
             prompt=WHISPER_HINT,
             temperature=0.0,
+            response_format="verbose_json",
         )
-    return result.text.strip()
+
+
+def _field(result, name, default=None):
+    return result.get(name, default) if isinstance(result, dict) else getattr(result, name, default)
+
+
+def transcribe(path, language="Hinglish"):
+    forced = WHISPER_LANGUAGE.get(language)
+    result = _whisper(path, forced)
+    if forced is None and str(_field(result, "language") or "").lower() not in EXPECTED_LANGUAGES:
+        result = _whisper(path, "hi")             # galat bhasha pakdi: Hindi maan ke dobara
+    segments = _field(result, "segments") or []
+    if segments and all(_field(s, "no_speech_prob", 0) > NO_SPEECH for s in segments):
+        return ""                                 # sirf shor tha, koi bola nahi
+    text = (_field(result, "text") or "").strip()
+    return text if re.search(r"\w", text) else ""       # sirf "." ya khaali: kuch bola nahi
 
 
 # ---------- 3. Text → Speech ----------

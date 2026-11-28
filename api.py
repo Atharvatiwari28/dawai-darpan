@@ -111,6 +111,14 @@ def health():
     return {"status": "ok"}
 
 
+NOT_HEARD = {
+    "Hinglish": "🎙️ Awaaz saaf nahi aayi. Thoda paas aakar, shaant jagah se dobara boliye, ya dawai ka naam likh dijiye.",
+    "Hindi": "🎙️ आवाज़ साफ़ नहीं आई। थोड़ा पास आकर, शांत जगह से दोबारा बोलिए, या दवा का नाम लिख दीजिए।",
+    "English": "🎙️ I couldn't hear that clearly. Please speak again a little closer to the mic, or type the medicine name.",
+    "Marathi": "🎙️ आवाज स्पष्ट आला नाही. थोडं जवळ येऊन, शांत ठिकाणाहून पुन्हा बोला, किंवा औषधाचं नाव लिहा.",
+}
+
+
 @app.post("/chat")
 def chat(thread_id: str = Form(...),
          language: str = Form("Hinglish"),
@@ -136,6 +144,9 @@ def chat(thread_id: str = Form(...),
         pending_photos[thread_id] = photo_path
         message = message or "Is dawai ka sasta option batao"
 
+    if audio is not None and photo is None and not (message or "").strip():   # awaaz mein kuch saaf nahi suna
+        return {"status": "done", "answer": NOT_HEARD.get(language, NOT_HEARD["Hinglish"]), "transcript": None,
+                "cards": [], "suggestions": [], "kendras": None}
     if not message.strip():
         raise HTTPException(422, "Kuch likho, bolo, ya photo bhejo")
 
