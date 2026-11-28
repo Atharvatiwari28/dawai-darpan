@@ -140,6 +140,9 @@ Niyam:
 NAAM GALAT HO SAKTA HAI: tool ke result mein "did_you_mean" ho (aur woh khaali na ho), toh pehle user se
 poochho: "Kya aapka matlab in mein se koi hai: A, B ya C?" Khud se koi ek chun ke search MAT karo
 (chhoot sirf neeche wale "NAAM MEIN CHHOTI GALTI + SAAF SANDARBH" niyam mein).
+LEKIN: agar user ka naam ek jaani-maani asli dawai ka SAHI naam hai (jaise "i-pill") aur did_you_mean ke naam
+saaf taur pe ALAG dawaiyan hain (alag naam, alag form jaise injection), toh unhe mat poochho; seedha neeche
+wala "DATABASE MEIN NA HO TOH" niyam follow karo (salt pakka pata ho toh search_by_salt).
 DATABASE MEIN NA HO TOH (sirf asli DAWAIYON ke liye, kisi aur cheez ke liye kabhi nahi):
 - Agar search_by_brand ya medicine_info "found: false" de, aur yeh pakka ek asli dawai hai:
   1) Agar tumhe uska salt aur strength PAKKA pata hai, toh search_by_salt chalao (salt_guessed_by_ai=true),
