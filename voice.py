@@ -93,8 +93,13 @@ def transcribe(path, language="Hinglish"):
 
 
 # ---------- 3. Text → Speech ----------
+SKIP_IN_SPEECH = re.compile(r"⚕|badalne se pehle|बदलने से पहले|बदलण्यापूर्वी|before switching"
+                            r"|andaaz|अनुमानित|अंदाजे|approximate", re.IGNORECASE)
+
 def clean_for_speech(text):
     """ Bolne layak banao: emoji, markdown (**, |, #) hatao; ₹ → rupaye; har line = alag vaakya """
+    # "Doctor se poochein" aur "daam andaazan hai" wali lines screen ke liye hain, bolne ke liye nahi
+    text = "\n".join(l for l in text.splitlines() if not SKIP_IN_SPEECH.search(l))
     text = re.sub(r"₹\s?(\d+(?:\.\d+)?)", r"\1 rupaye", text)          # "₹1.03" → "1.03 rupaye"
     text = text.replace("→", ",").replace("\ufe0f", "")
     # Shabd jo awaaz galat padhti hai → bolne wala roop

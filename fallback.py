@@ -119,8 +119,6 @@ def _price_answer(result, text, label):
         lines.append(text["price"].format(brand_price=result["brand_per_unit"],
                                           generic_price=result["generic_per_unit"],
                                           saving=result["saving_percent"]))
-        if "approx" in str(result.get("brand_price_source")):
-            lines.append(text["approx"])
     elif result.get("generic_per_unit"):
         lines.append(text["generic_only"].format(generic_price=result["generic_per_unit"]))
     lines += [f"⚠️ {translate_warning(w, text)}" for w in result.get("warnings", [])]

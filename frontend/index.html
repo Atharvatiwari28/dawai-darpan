@@ -804,7 +804,6 @@ function addCard(card) {
   }
   if (card.saving_percent) {
     html += `<div class="saved"><b data-to="${card.saving_percent}">0%</b><span>${t("saving")} · ₹${card.saving_per_unit} ${t("perPill")}</span></div>`;
-    if (String(card.brand_price_source || "").includes("approx")) html += `<div class="note">${t("approx")}</div>`;
   }
   html += `<div><button class="share" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.6-.1 1.1z"/></svg>${t("share")}</button>
            <button class="near-btn" type="button">${t("near")}</button></div>`;
@@ -881,7 +880,6 @@ async function callApi(path, fields, files = {}) {
   typing.className = "typing";
   typing.innerHTML = `<span class="pills" aria-hidden="true"><i></i><i></i><i></i></span><span>${t("thinking")}</span>`;
   feed.appendChild(typing); scrollDown();
-  const wakeTimer = setTimeout(() => (typing.lastChild.textContent = t("wake")), 6000);   // free server so jaata hai
 
   const form = new FormData();
   Object.entries(fields).forEach(([k, v]) => form.append(k, v));
@@ -906,7 +904,6 @@ async function callApi(path, fields, files = {}) {
     addBot(t("error"), { speakable: false });
   } finally {
     document.querySelectorAll(".scanning").forEach((el) => el.classList.remove("scanning"));   // padh liya
-    clearTimeout(wakeTimer);
     busy = false; usedVoice = false; updateMainButton();
   }
 }
@@ -1010,6 +1007,11 @@ function stopSpeaking() {
 function resetSpeakButtons() {
   document.querySelectorAll(".speak").forEach((b) => { if (b.dataset.label) { b.innerHTML = b.dataset.label; delete b.dataset.label; } });
 }
+// "Doctor se poochein" wali line screen pe rahegi, lekin awaaz mein nahi boli jaayegi
+const DOCTOR_LINE = /⚕|badalne se pehle|बदलने से पहले|बदलण्यापूर्वी|before switching/i;
+function withoutDoctorLine(text) {
+  return text.split("\n").filter((line) => !DOCTOR_LINE.test(line)).join("\n");
+}
 async function speak(answer, button) {
   const wasPlaying = !!button.dataset.label;
   stopSpeaking();
@@ -1029,7 +1031,7 @@ async function speak(answer, button) {
       await currentAudio.play();
       playing();
     } else if ("speechSynthesis" in window) {                // server ki awaaz nahi chali: browser ki awaaz
-      const u = new SpeechSynthesisUtterance(answer.replace(/[*#|]/g, " "));
+      const u = new SpeechSynthesisUtterance(withoutDoctorLine(answer).replace(/[*#|]/g, " "));
       u.lang = { Hinglish: "en-IN", Hindi: "hi-IN", English: "en-IN", Marathi: "mr-IN" }[lang];
       u.onend = resetSpeakButtons;
       speechSynthesis.speak(u);
