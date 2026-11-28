@@ -205,6 +205,7 @@ DATABASE MEIN NA HO TOH (sirf asli DAWAIYON ke liye, kisi aur cheez ke liye kabh
   Awaaz se aaye galat spelling sudhaaro ("वर्डगाव शेरी" → "Wadgaon Sheri"), lekin jagah WAHI rakho.
   Pincode, shahar ya nayi jagah KABHI apne mann se mat banao.
   Tool "found: false" de toh EK baar doosri spelling se try karo (jaise Wadgaon/Vadgaon, Yerawada/Yerwada);
+  doosri spelling matlab WAHI jagah. Paas wala koi aur area (jaise "Kalyani Nagar" ki jagah "Viman Nagar") KABHI nahi.
   phir bhi na mile tabhi user se shahar ke saath area ya pincode poochho.
   Jagah bilkul nahi batayi → poochho ki pincode ya area ka naam batayein (ya app mein "📍 Paas ka Kendra"
   button daba ke location de sakte hain).

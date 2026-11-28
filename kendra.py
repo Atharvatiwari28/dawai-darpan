@@ -130,9 +130,9 @@ def kendras_near_place(place, limit=DEFAULT_LIMIT):
     try:
         spot = find_place(text)
     except requests.RequestException:
-        return {"found": False, "reason": "abhi area ka naam dhoondh nahi paaye, pincode bata dijiye"}
+        return {"found": False, "reason": "abhi area ka naam dhoondh nahi paaye, pincode bata dijiye. Paas ka koi DOOSRA area apne mann se MAT chuno (galat Kendra dikhenge); user se pincode poochho."}
     if not spot:
-        return {"found": False, "reason": f"'{text}' jagah nahi mili; shahar ke saath area ka naam ya pincode batayein"}
+        return {"found": False, "reason": f"'{text}' jagah nahi mili; shahar ke saath area ka naam ya pincode batayein. Paas ka koi DOOSRA area apne mann se MAT chuno (galat Kendra dikhenge); user se pincode poochho."}
     answer = nearest_kendras(spot["lat"], spot["lon"], limit)
     if answer["found"]:
         answer["searched_near"] = spot["label"]

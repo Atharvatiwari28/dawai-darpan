@@ -137,7 +137,18 @@ def _search(query):
         _last_call[0] = time.monotonic()
         params = {"q": query, "countrycodes": "in", "format": "jsonv2", "limit": 5,
                   "addressdetails": 1, "accept-language": "en"}
-        response = requests.get(URL, params=params, headers=HEADERS, timeout=TIMEOUT_SECONDS)
+        for attempt in range(2):                   # map service hiccup (429/5xx/timeout): one quick retry
+            try:
+                response = requests.get(URL, params=params, headers=HEADERS, timeout=TIMEOUT_SECONDS)
+                if response.status_code in (429, 500, 502, 503, 504) and attempt == 0:
+                    time.sleep(2)
+                    continue
+                break
+            except requests.Timeout:
+                if attempt == 1:
+                    raise
+                time.sleep(2)
+        _last_call[0] = time.monotonic()
     response.raise_for_status()
     return _best_match(response.json(), query)
 
