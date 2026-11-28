@@ -918,9 +918,29 @@ function sendText() {
 
 // ---------- Photo ----------
 $("photoBtn").addEventListener("click", () => $("photoInput").click());
-$("photoInput").addEventListener("change", (e) => {
-  photoFile = e.target.files[0] || null;
-  if (!photoFile) return;
+// iPhone photos are HEIC, which Chrome can't show. Turn them into JPG first, so the photo is visible in the chat.
+function isHeic(file) { return /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name); }
+function loadHeicConverter() {
+  if (window.heic2any) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+async function toJpegIfHeic(file) {
+  if (!isHeic(file)) return file;
+  try {
+    await loadHeicConverter();
+    const jpg = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
+    return new File([Array.isArray(jpg) ? jpg[0] : jpg], file.name.replace(/\.hei[cf]$/i, ".jpg"), { type: "image/jpeg" });
+  } catch { return file; }                                     // couldn't convert: send as is (server can still read it)
+}
+$("photoInput").addEventListener("change", async (e) => {
+  const picked = e.target.files[0] || null;
+  if (!picked) return;
+  photoFile = await toJpegIfHeic(picked);
   $("attachImg").src = URL.createObjectURL(photoFile);
   $("attachName").textContent = photoFile.name;
   $("attachPreview").style.display = "flex";
