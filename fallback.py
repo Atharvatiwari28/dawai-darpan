@@ -5,6 +5,7 @@ import pandas as pd
 from search import find_brand
 from clean import find_strengths
 from tools import search_by_brand, search_by_salt, medicine_info, _read_photo_once
+from about import is_creator_question, creator_reply
 
 # Har bhasha ke liye seedhe, pehle se likhe vaakya (AI nahi, isliye galti ka chance nahi)
 TEXT = {
@@ -134,6 +135,8 @@ def price_reply(result, language="Hinglish"):
 
 def answer_without_ai(question, photo=None, language="Hinglish"):
     """ AI ke bina jawab. Kuch samajh na aaye toh imaandari se naam likhne ko kaho. """
+    if not photo and is_creator_question(question):
+        return creator_reply(language)
     text = TEXT.get(language, TEXT["Hinglish"])
     lines = None
 

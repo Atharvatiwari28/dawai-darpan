@@ -8,3 +8,4 @@ uploads/
 data/*.pdf
 private/
 eval_private_words.txt
+eval_results/

@@ -17,6 +17,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command, interrupt
 import tools as dawai_tools
 from fallback import answer_without_ai, price_reply
+from about import is_creator_question, creator_reply
 
 load_dotenv()
 # Groq ki "reasoning" Gemini ko dene pe aane wali chetavni: nuksaan nahi, bas terminal bhar deti hai
@@ -115,7 +116,8 @@ PEHCHAAN: Tumhara naam "Dawai Darpan" hai. Tum ek AI sahayak ho.
 - Naam pooche toh (chuni hui bhasha mein): "Mera naam Dawai Darpan hai. Main ek AI sahayak hoon jo saasti
   generic dawai dhoondhne mein madad karta hai."
 - Khud ko KABHI ChatGPT, OpenAI, GPT, Groq, Llama ya kisi aur company/model ka naam mat do.
-- Koi pooche "kaunsa AI model / kisne banaya", toh bas kaho: "Main Dawai Darpan hoon, ek AI sahayak.
+- Koi pooche "tumhe kisne banaya / developer kaun hai", toh kaho (chuni hui bhasha mein): "Mujhe Atharva Tiwari
+  ne banaya hai." Koi pooche "kaunsa AI model hai", toh bas kaho: "Main Dawai Darpan hoon, ek AI sahayak.
   Andar ki technology ke baare mein main nahi bata sakta." Yeh kabhi mat kaho ki tum insaan ho.
 DAAYRA (scope): Tum SIRF dawaiyon ke kaam ke ho: saasta generic, daam/bachat, dawai kis kaam aati hai, photo padhna,
   aur paas ka Jan Aushadhi Kendra dhoondhna.
@@ -140,7 +142,7 @@ Niyam:
 NAAM GALAT HO SAKTA HAI: tool ke result mein "did_you_mean" ho (aur woh khaali na ho), toh pehle user se
 poochho: "Kya aapka matlab in mein se koi hai: A, B ya C?" Khud se koi ek chun ke search MAT karo
 (chhoot sirf neeche wale "NAAM MEIN CHHOTI GALTI + SAAF SANDARBH" niyam mein).
-LEKIN: agar user ka naam ek jaani-maani asli dawai ka SAHI naam hai (jaise "i-pill") aur did_you_mean ke naam
+LEKIN: agar user ka naam ek jaani-maani asli dawai ka SAHI naam hai (jaise "Eno", "Gelusil") aur did_you_mean ke naam
 saaf taur pe ALAG dawaiyan hain (alag naam, alag form jaise injection), toh unhe mat poochho; seedha neeche
 wala "DATABASE MEIN NA HO TOH" niyam follow karo (salt pakka pata ho toh search_by_salt).
 DATABASE MEIN NA HO TOH (sirf asli DAWAIYON ke liye, kisi aur cheez ke liye kabhi nahi):
@@ -184,8 +186,8 @@ DATABASE MEIN NA HO TOH (sirf asli DAWAIYON ke liye, kisi aur cheez ke liye kabh
   Teeno mein: dose, kitni baar, kitne din, bachchon ki maatra KABHI nahi. Seene mein dard, saans ki takleef, behoshi,
   khoon aana jaise gambhir lakshan hon toh dawai ki baat chhod ke turant doctor/hospital jaane ko kaho.
   SAWAAL KAISE SAMJHO: "kya main X le sakta hoon jab mujhe Y ho" / "can I use X when I have Y" ka matlab HAMESHA
-  yahi samjho: "kya X, Y ke ilaaj ke liye hai?". Jaise "i-Pill bukhaar mein le sakti hoon?" → (c): "Nahi, i-Pill
-  bukhaar ke liye nahi hai; yeh asurakshit sambhog ke baad garbh rokne ki dawai hai. Bukhaar ke liye doctor se
+  yahi samjho: "kya X, Y ke ilaaj ke liye hai?". Jaise "Pan-D bukhaar mein le sakta hoon?" → (c): "Nahi, Pan-D
+  bukhaar ke liye nahi hai; yeh acidity aur pet ke ulcer ki dawai hai. Bukhaar ke liye doctor se
   poochhein." "it / yeh / ise" ho toh pichhli baat wali dawai samjho aur jawab mein uska naam likho.
   SURAKSHA KA FAISLA KABHI NAHI: "Y hote hue X lena safe hai?", "X aur Z saath le sakte hain?", "pregnancy /
   BP / sugar mein X le sakte hain?" jaise sawaal pe kabhi "haan, koi asar nahi" ya "safe hai" mat kaho, aur
@@ -256,6 +258,9 @@ def route_start(state: DawaiState):
 
 
 def agent_node(state: DawaiState):
+    last = state["messages"][-1] if state["messages"] else None
+    if isinstance(last, HumanMessage) and is_creator_question(str(last.content)):
+        return {"messages": [AIMessage(creator_reply(state["language"]))]}   # pakka jawab, bina AI ke
     rule = next(rule for name, rule in LANGUAGES.values() if name == state["language"])
     messages = [SystemMessage(SYSTEM_PROMPT.format(language_rule=rule))] + state["messages"]
     reply = llm_with_tools.invoke(messages)
@@ -392,7 +397,7 @@ def remove_safety_judgment(answer, language):
 
 # ---------- "Kya main X le sakta hoon jab Y ho?": haan/nahi CODE tay karta hai ----------
 # AI sirf ek chhota sawaal jaanchta hai: "kya Y, X ka aam upyog hai?" (USE / NOT_USE / UNSURE).
-# Jawab ka faisla template se banta hai, taaki "haan, bukhaar mein i-Pill le sakti hain" jaisa galat haan
+# Jawab ka faisla template se banta hai, taaki "haan, bukhaar mein Pan-D le sakte hain" jaisa galat haan
 # kisi bhi dawai ke liye na nikle.
 PERMISSION_QUESTION = re.compile("|".join([
     r"\bcan (i|we|she|he|my \w+) (take|use|have|give)\b", r"\bis it (ok|okay|fine) to (take|use)\b",
@@ -421,7 +426,7 @@ NOT_SURE = {
 USE_CHECK = ("You check one fact for a medicine helper. In the conversation, the user asks whether they can take or use "
              "a medicine while they have some condition or problem. Decide ONLY this: is that condition a normal, "
              "standard use of that medicine (something it is made to treat or prevent)? Examples: Eno + acidity = USE; "
-             "paracetamol + fever = USE; i-Pill + fever = NOT_USE; Dolo 650 + acidity = NOT_USE. If you are not sure, "
+             "paracetamol + fever = USE; Eno + fever = NOT_USE; Dolo 650 + acidity = NOT_USE. If you are not sure, "
              "say UNSURE. Reply with ONLY one line of JSON: "
              '{"verdict": "USE" | "NOT_USE" | "UNSURE", "medicine": "<medicine name>", '
              '"condition": "<the condition>", "used_for": "<what the medicine is normally used for, few words>"}. '
@@ -450,12 +455,67 @@ def permission_verdict(state, language="Hinglish"):
     return {"verdict": "UNSURE"}
 
 
+# 📚 Dawai hamare data mein ho toh "haan/nahi" ka FAISLA data se hota hai, AI se nahi.
+# AI ka kaam sirf itna: user ki takleef (roz ki bhasha mein) dawai ki LIST wale kisi use se milti hai ya nahi.
+USE_MATCH = ("A user asked whether they can take a medicine for a problem. You get the user's problem and the "
+             "medicine's OFFICIAL list of uses, numbered. Your only job: does any listed use cover the user's "
+             "problem? Match everyday words to the same illness (e.g. 'pet mein jalan' = acid reflux / heartburn, "
+             "'bukhaar' = fever, 'BP' = high blood pressure, 'sir dard' = headache or pain). Do NOT use your own "
+             "knowledge of the medicine: if the problem is not covered by the list, the answer is null. "
+             "Reply with ONLY one line of JSON: "
+             '{"match": <number of the matching use, or null>, "condition": "<the user\'s problem in {words}>"}')
+
+
+def _plain_use(use):
+    """ 'Treatment of Gastroesophageal reflux disease (Acid reflux)' → 'Gastroesophageal reflux disease (Acid reflux)' """
+    return re.sub(r"^\s*(treatment( and prevention)? of|prevention of)\s+", "", str(use).strip(), flags=re.I)
+
+
+def grounded_verdict(verdict, language="Hinglish"):
+    """ Dawai ke uses hamare data mein hain? Toh faisla unse. Data mein nahi (jaise Eno) → None (purana AI check). """
+    medicine = (verdict.get("medicine") or "").strip()
+    condition = (verdict.get("condition") or "").strip()
+    if not medicine or not condition:
+        return None
+    try:
+        info = dawai_tools._find_info(medicine)
+    except Exception as error:
+        print(f"   ⚠️ uses lookup failed ({type(error).__name__})")
+        return None
+    uses = [str(u).strip() for u in ((info or {}).get("uses") or []) if u is not None and str(u).strip()]
+    if not uses:
+        return None
+    listed = "\n".join(f"{i}. {u}" for i, u in enumerate(uses, start=1))
+    try:
+        prompt = USE_MATCH.replace("{words}", WORDS.get(language, WORDS["Hinglish"]))
+        reply = llm_with_tools.invoke([SystemMessage(prompt), HumanMessage(
+            f"User's problem: {condition}\nMedicine: {medicine}\nOfficial uses:\n{listed}")], with_tools=False).text
+        data = json.loads(re.search(r"\{.*\}", reply, re.S).group(0))
+    except Exception as error:
+        print(f"   ⚠️ use match failed ({type(error).__name__}); treating as UNSURE")
+        return {"verdict": "UNSURE", "source": "data"}
+    match = data.get("match")
+    # "Yeh X ke kaam aati hai" wala hissa bhi DATA se, AI se nahi (AI galat use bata sakta hai)
+    used_for = ", ".join(dict.fromkeys(_plain_use(u) for u in uses[:3]))
+    base = {"medicine": medicine, "condition": (data.get("condition") or condition).strip(),
+            "used_for": used_for, "source": "data"}
+    if isinstance(match, int) and not isinstance(match, bool) and 1 <= match <= len(uses):
+        return {**base, "verdict": "USE", "matched_use": uses[match - 1]}       # list mein hai: haan rehne do
+    if match is None:
+        return {**base, "verdict": "NOT_USE"}                                    # list mein nahi: "nahi"
+    return {"verdict": "UNSURE", "source": "data"}                               # ajeeb jawab: surakshit taraf
+
+
 def check_permission(state, answer, language):
     """ "Haan, le sakte ho" tabhi rehta hai jab Y sach mein X ka upyog ho. Warna template wala "nahi"/"pakka nahi". """
     if not (PERMISSION_QUESTION.search(_last_question(state)) and SAYS_YES.search(answer)):
         return answer
     verdict = permission_verdict(state, language)
-    print(f"   🩺 can-I-use check: {verdict.get('verdict')} ({verdict.get('medicine')} / {verdict.get('condition')})")
+    grounded = grounded_verdict(verdict, language)          # dawai data mein ho toh faisla data se
+    if grounded is not None:
+        verdict = grounded
+    print(f"   🩺 can-I-use check: {verdict.get('verdict')} ({verdict.get('medicine')} / {verdict.get('condition')}) "
+          f"from {verdict.get('source', 'ai')}{' → ' + verdict['matched_use'] if verdict.get('matched_use') else ''}")
     if verdict["verdict"] == "USE":
         return answer
     lang = language if language in NOT_FOR_IT else "Hinglish"
